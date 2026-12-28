@@ -1,0 +1,20 @@
+# Generated build files
+build/
+build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# Compiled binaries
+*.o
+*.obj
+*.so
+*.dll
+*.a
+*.exe
+
+# Temporary files
+*.tmp
+*.log
+
+# Personal VS Code settings
+.vscode/settings.json

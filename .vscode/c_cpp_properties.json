@@ -1,0 +1,20 @@
+{
+  "configurations": [
+    {
+      "name": "NI Linux Real-Time x64",
+      "compilerPath": "C:/build/2024Q4/x64/sysroots/x86_64-w64-mingw32/usr/bin/x86_64-nilrt-linux/x86_64-nilrt-linux-g++.exe",
+      "compilerArgs": [
+        "--sysroot=C:/build/2024Q4/x64/sysroots/core2-64-nilrt-linux/"
+      ],
+      "includePath": [
+        "${workspaceFolder}/**",
+        "C:/build/2024Q4/x64/sysroots/core2-64-nilrt-linux/usr/include"
+      ],
+      "defines": [],
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "linux-gcc-x64"
+    }
+  ],
+  "version": 4
+}

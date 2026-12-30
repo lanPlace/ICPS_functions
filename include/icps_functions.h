@@ -7,14 +7,14 @@
 extern "C" {
 #endif
 
-    int32_t calculate_Voltage(
+    int32_t calculateVoltage(
         const int16_t* raw_data,
         int32_t rows,
         int32_t cols,
         double correctedRawScale, 
         double* volts);
 
-    int32_t calculate_Pressure(
+    int32_t calculatePressure(
         const double* volts,
         const double IMAP,
         const double sensorScale,
@@ -24,18 +24,23 @@ extern "C" {
         double* pressure
     );
 
-    int32_t calculate_AHRR(
+    int32_t calculateAHRR(
         const double* pressure,
         const double* volume,
         double* ahrr
     );
 
-    int32_t combustion_analysis(
-        const double* ahrr,
-        double wc_LPF,
-        double wc_low_BPF,
-        double wc_high_BPF
-    );
+    int32_t combustionAnalysis(
+        const double* ahrr[7200*8], 
+        double fc_LPF,
+        double fc_low_BPF, 
+        double fc_high_BPF, 
+        double* ca10[8], 
+        double* ca50[8], 
+        double* ca90[8],
+        double* mprr[8], 
+        double* kri[8], 
+        double* pcp[8]);
 
 #ifdef __cplusplus
 }

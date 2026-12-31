@@ -25,22 +25,25 @@ extern "C" {
     );
 
     int32_t calculateAHRR(
-        const double* pressure,
-        const double* volume,
-        double* ahrr
+    const double* pressure,
+    const double* volume,
+    const double gamma,
+    double* ahrr
     );
 
     int32_t combustionAnalysis(
-        const double* ahrr[7200*8], 
+        const double* ahrr, 
+        double* ahrr_LPF,
+        double* ahrr_BPF,
         double fc_LPF,
         double fc_low_BPF, 
         double fc_high_BPF, 
-        double* ca10[8], 
-        double* ca50[8], 
-        double* ca90[8],
-        double* mprr[8], 
-        double* kri[8], 
-        double* pcp[8]);
+        double* ca10, 
+        double* ca50, 
+        double* ca90,
+        double* mprr, 
+        double* kri, 
+        double* pcp);
 
 #ifdef __cplusplus
 }

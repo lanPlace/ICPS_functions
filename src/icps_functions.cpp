@@ -1,11 +1,15 @@
+/*
+cmake -S . -B build -G Ninja "-DCMAKE_TOOLCHAIN_FILE=cmake/ni-nilrt-toolchain.cmake"
+cmake --build build
+scp "./build/bin/libICPSFunctions.so" "admin@172.22.11.2:/home/admin/icps_functions.so"
+*/
 #include "icps_functions.h"
 #include <stdint.h>
 #include <math.h>
 
 //------------------------------------------------------------------------------------------
 //                                 Function Declarations
-//------------------------------------------------------------------------------------------
-double burnFractions(
+void burnFractions(
     const double ahrr_LPF[7200*8], 
     double *Q_total, 
     double *ca10, 
@@ -70,7 +74,7 @@ void bandpass(
                 // Our data is sampled at 0.1 degrees -> 50 samples.
                 for (int32_t sample = 0; sample < 50; sample++) 
                 {
-                    int32_t idx = (TDC - (sample + 50)); //ex: Cyl 1 -> [-100 : -50]
+                    int32_t idx = TDC - 1800 - (sample + 50); //ex: Cyl 1 -> [-100 : -50]
                     //Wrap around if index is negative (Cyl 1 -> [-100 : -50] -> [7100 : 7150])
                     if (idx < 0) idx += (rows); 
                     //7100 * 8 = 56800, 7101 * 8 = 56808, ... 7150 * 8 = 57200
@@ -99,33 +103,43 @@ extern "C" int32_t calculateAHRR(
     const double gamma,
     double* ahrr
 ){
-    //first we need to establish a dP and dV
-    double dP[7200*8] = {0};
-    double dV[7200*8] = {0};
-    double dTheta = 0.1;
-
-    //Calculate dP and dV as finite differences
-    for (int32_t cyl = 0; cyl < 8; cyl++)
+    if (!pressure || !volume || !ahrr)
     {
-        for (int32_t angle = 0; angle < 7200; angle++)
+        return -1;
+    }
+
+    if (gamma <= 1.0)
+    {
+        return -2;
+    }
+
+    const double dTheta = 0.1;
+
+    const double C1 = gamma/(gamma - 1.0);
+    const double C2 = 1.0/(gamma - 1.0);
+
+    for (int32_t angle = 0; angle < 7200; angle++)
+    {
+        int32_t prev_angle = angle - 1;
+
+        if (prev_angle < 0)
         {
-            //for finite differences
-            int32_t prev_angle = (angle-1);
+            prev_angle += 7200;
+        }
 
-            if (prev_angle < 0) {prev_angle += 7200;}
+        for (int32_t cyl = 0; cyl < 8; cyl++)
+        {
+            int32_t idx = angle*8 + cyl;
+            int32_t prev_idx = prev_angle*8 + cyl;
 
-            dP[angle*8 + cyl] = (pressure[angle*8 + cyl]
-                - pressure[prev_angle*8 + cyl])/(dTheta);
+            double dP = (pressure[idx]
+                - pressure[prev_idx])/dTheta;
 
-            dV[angle*8 + cyl] = (volume[angle*8 + cyl]
-                - volume[prev_angle*8 + cyl])/(dTheta);
+            double dV = (volume[idx]
+                - volume[prev_idx])/dTheta;
 
-            //Calculate the AHRR for this cylinder and angle
-            ahrr[angle*8 + cyl] =
-                (pressure[angle*8 + cyl] * dV[angle*8 + cyl]
-                * (gamma/(gamma - 1.0)))
-                + (volume[angle*8 + cyl] * dP[angle*8 + cyl]
-                * (1.0/(gamma - 1.0)));
+            ahrr[idx] = C1*pressure[idx]*dV
+                      + C2*volume[idx]*dP;
         }
     }
 
@@ -138,27 +152,34 @@ extern "C" int32_t calculateAHRR(
 //          inputs: (AHRR[7200x8], wc[3])              outputs: (CA10-90, KRI, PCP, MPRR)
 //------------------------------------------------------------------------------------------
     extern "C" int32_t combustionAnalysis
-    (const double* ahrr[7200*8], 
+    (const double* ahrr, 
+        double* ahrr_LPF,
+        double* ahrr_BPF,
         double fc_LPF,
         double fc_low_BPF, 
         double fc_high_BPF, 
-        double* ca10[8], 
-        double* ca50[8], 
-        double* ca90[8],
-        double* mprr[8], 
-        double* kri[8], 
-        double* pcp[8])
+        double* ca10, 
+        double* ca50, 
+        double* ca90,
+        double* mprr, 
+        double* kri, 
+        double* pcp)
         {
+            //validate the pointers exist and are not null
+            if (!ahrr || !ahrr_LPF || !ahrr_BPF ||
+            !ca10 || !ca50 || !ca90 ||
+            !mprr || !kri || !pcp)
+                {
+                    return -1;
+                }
             //sum the heat release for each cylinder
-            //
-            double* Q_total[8] = {0};
-            double ahrr_LPF[7200*8];
-            double ahrr_BPF[7200*8];
+            double Q_total[8] = {0};
             lowpass(ahrr, ahrr_LPF, fc_LPF);
             burnFractions(ahrr_LPF, Q_total, ca10, ca50, ca90);
             //Calculate total heat release, burn durations, and perform
             //filtering for both BPF and LPF
             //calculate MPRR, KRI, and PCP for each cylinder
+            return 0;
         }
 
 
@@ -283,7 +304,7 @@ void bandpass(const double* ahrr, double* ahrr_bpf,
 
 //                                   Burn Fraction Search
 //------------------------------------------------------------------------------------------
-double burnFractions(
+void burnFractions(
     const double ahrr_LPF[7200*8], 
     double *Q_total, 
     double *ca10, 
@@ -321,7 +342,6 @@ double burnFractions(
                         ca90_found = true;
                     }
                 }           
-            return 0;
             }
 }
 

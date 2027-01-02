@@ -24,3 +24,7 @@ target_compile_options(ICPSFunctions
 set_target_properties(ICPSFunctions PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
+
+set_target_properties(ICPSFunctions PROPERTIES
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
+)
